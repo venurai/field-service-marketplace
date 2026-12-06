@@ -11,3 +11,8 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
+# JWT signing secret. No default on purpose: the app must not start without FSM_JWT_SECRET.
+fsm:
+  jwt:
+    secret: ${FSM_JWT_SECRET}
