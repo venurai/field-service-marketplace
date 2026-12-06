@@ -16,12 +16,12 @@ Only the current milestone gets built. Everything else waits.
 **M4a: `api-services/` Spring Boot skeleton**
 
 Done when all of these are true:
-- [ ] Generated from Spring Initializr (Java 21, Spring Boot 3, Maven, Web, Validation, Data JPA, MySQL driver)
-- [ ] **No Liquibase dependency**
-- [ ] Connects to local MySQL, password from an environment variable, not from a file
-- [ ] `spring.jpa.hibernate.ddl-auto` set to `validate` (or `none`), so the app never creates or changes tables
-- [ ] App starts and connects to `fsm_local`
-- [ ] Committed
+- [x] Generated from Spring Initializr (Java 21, Spring Boot 3, Maven, Web, Validation, Data JPA, MySQL driver)
+- [x] **No Liquibase dependency**
+- [x] Connects to local MySQL, password from an environment variable, not from a file
+- [x] `spring.jpa.hibernate.ddl-auto` set to `validate` (or `none`), so the app never creates or changes tables
+- [x] App starts and connects to `fsm_local`
+- [x] Committed
 **M3b: `database/` skeleton, first changeset validated and applied to local MySQL**
 
 Done when all of these are true:
