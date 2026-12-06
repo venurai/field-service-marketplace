@@ -22,7 +22,7 @@ Do not do a specialist's job yourself when a matching agent exists.
 |---|---|---|
 | `architect` | ACTIVE | Architecture questions, module boundaries, conventions, "where should X live?" |
 | `db-agent` | ACTIVE | Writing and validating Liquibase changesets in `database/` (MySQL). Never applies them |
-| `java-agent` | PLANNED (M4) | Java/Spring Boot code in `api-services/`, following architect guidance |
+| `java-agent` | ACTIVE | Java/Spring Boot code in `api-services/`, following architect guidance |
 
 Only delegate to agents marked ACTIVE. If a task needs a PLANNED agent, tell me
 that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the work yourself.
@@ -36,6 +36,7 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 5. If agents disagree or the spec is silent, stop and ask me. Do not guess.
 6. Agents don't edit files owned by another agent. Route cross-module changes through me.
 7. Exception: when I say "one-time setup", you may create project skeleton and config files yourself (for example `database/pom.xml` or the `api-services/` skeleton). This never includes running database commands or applying changes.
+8. Java code: get architect guidance, then delegate to `java-agent`. If the code needs a table or column that does not exist, stop. Delegate to `db-agent` first, wait for me to apply it with `/db-apply`, then return to `java-agent`.
 
 ---
 

@@ -70,7 +70,8 @@ Say "one-time setup" so the orchestrator is allowed to do it directly. No mvn or
 
 ## Housekeeping (small fixes, do soon)
 
-- [ ] Update `docs/architecture.md`: PostgreSQL -> MySQL, NUMERIC -> DECIMAL, Flyway -> Liquibase. Until then the architect agent will contradict `CLAUDE.md`
+- [ ] Update docs/architecture.md: change PostgreSQL to MySQL, NUMERIC to DECIMAL and Flyway to Liquibase. The java-agent gets its guidance from the architect, and the architect reads this file, so a stale spec produces wrong code.
+- [ ] Run the M2 routing check that's still open. Ask "Where should the Job entity live?" with no agent name, and confirm Claude delegates to architect.
 - [ ] Decide on `settings.json`: keep `ask` for `update`/`rollback` (Claude runs them after I click approve), or move them to `deny` (I run everything in my own terminal). `CLAUDE.md` and `/db-apply` currently say Claude never applies changes
 - [ ] After the skeleton exists, test that `mvn -f database/pom.xml liquibase:updateSQL` runs without a prompt, and that other flag orders (`--file`, `-q`) are handled as expected
 - [ ] Make sure the Liquibase config points to **local only**, with the password from an environment variable. Dev credentials must never be readable by Claude
