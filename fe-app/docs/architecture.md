@@ -287,8 +287,8 @@ The following is a conceptual starting point. Exact columns, normalization and i
 
 | Entity \| Key relationships / purpose |
 | --- \| --- |
-| users \| Account identity, email, password/auth subject, account status and timestamps. |
-| user_roles \| User-to-role mapping; enforce the intended role model and avoid trusting client claims. |
+| users \| Account identity, unique lowercase email, password hash, one role column (BUSINESS, ENGINEER or ADMIN, enforced by a CHECK constraint), account status and timestamps. See ADR 0001. |
+| user_roles \| Deferred. MVP stores one role per user as a column on users (ADR 0001). Add this table only if multiple roles per user are approved; the client never supplies roles. |
 | business_profiles \| Business-specific organization/contact details; owned by a business user or organization. |
 | engineer_profiles \| One engineer profile per engineer account; experience, location, availability and rate fields. |
 | skills / engineer_skills \| Normalized skill catalog and many-to-many engineer skill mapping. |
@@ -447,7 +447,7 @@ This is an indicative eight-week plan to help sequence the work. It is a proposa
 
 | Topic \| Current baseline / risk \| Decision owner / timing |
 | --- \| --- \| --- |
-| Authentication provider \| Provider not specified; select before implementing production auth. \| Human lead / Week 1 |
+| Authentication provider \| Decided (ADR 0001): app-issued JWT via Spring Security resource server with Nimbus, HS256, secret from FSM_JWT_SECRET, 30-minute access tokens, no refresh tokens yet. Known limitation: disabled accounts keep access until the token expires. Move to RS256 with a key store before dev/prod. \| Human lead / decided 2026-12-06 (M5) |
 | Organization model \| MVP assumes a business account owns its jobs; decide whether multiple employees belong to one organization. \| Product owner / Week 1 |
 | Engineer verification \| No background-check vendor in MVP; decide whether profile verification status is manually administered. \| Product owner / Week 1–2 |
 | Job pricing \| Budget/rate and payment trigger need precise business rules. \| Product owner / Week 1–2 |

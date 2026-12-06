@@ -42,9 +42,9 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 
 ## Focus rules (important)
 
-- Work on **one milestone at a time**. Current milestone: **M3b: `database/` skeleton, first changeset validated and applied to local**.
+- Work on **one milestone at a time**. Current milestone: **M5: JWT authentication** (decisions in `docs/architecture/adr/0001-jwt-authentication.md`).
 - New ideas go into `BACKLOG.md`, not into the code. If I drift, remind me of the current milestone.
-- Milestones: M1 architect agent (done) → M2 orchestration → M3a db-agent + approval flow (done) → M3b run it against local MySQL → M4 java-agent.
+- Milestones: M1 architect agent (done) → M2 orchestration → M3a db-agent + approval flow (done) → M3b run it against local MySQL → M4 java-agent → M5 JWT authentication.
 - Do not start `api-services/` work until M3b is committed.
 - Keep changes small. Commit after each working milestone.
 
@@ -59,6 +59,7 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 - `database/liquibase.properties` points at **local only**, is gitignored, and never contains a password. Passwords come from environment variables.
 - Never read or print `.env`, `liquibase.properties` or any credentials.
 - Never commit secrets, credentials, real personal data or production data.
+- **The JWT signing secret (`FSM_JWT_SECRET`) is never put in any file.** Not in code, config, tests, docs, CLAUDE.md, samples or `.env` files. It is read from the environment variable only.
 - No destructive actions (delete files, drop tables, force push) without asking me first.
 
 ---
@@ -86,7 +87,7 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 
 - Base API path: `/api/v1`. Errors use one consistent problem format (code, message, correlationId, field errors).
 - Timestamps: ISO-8601, stored as UTC.
-- Backend packages are by layer under `api-services/src/main/java/com/fsm/api/`: `controller`, `service`, `repository`, `entity`, `dto`, `config`. Do not create `modules/` packages.
+- Backend packages are by layer under `api-services/src/main/java/com/fsm/api/`: `controller`, `service`, `repository`, `entity`, `dto`, `config`, `common`. Do not create `modules/` packages.
 - Domain code lives in the layer packages (e.g. `service/DefaultJobService`, `entity/Job`). Services depend on other domains only through their service interfaces, never through their repositories.
 - Changesets: formatted SQL, next zero-padded number (`001-...`, `002-...`), never edit or rename one that exists.
 - Every behavior change comes with tests. Compiling is not "done".
@@ -109,7 +110,7 @@ database/          Liquibase only, no Spring
     changes/                  001-...sql, 002-...sql
 api-services/      Spring Boot app (starts at M4)
   pom.xml
-  src/main/java/com/fsm/api/  controller/ service/ repository/ entity/ dto/ config/
+  src/main/java/com/fsm/api/  controller/ service/ repository/ entity/ dto/ config/ common/
   src/main/resources/  src/test/java/com/fsm/api/ (mirrors the layer packages)
 ```
 
@@ -132,6 +133,6 @@ Create `frontend/`, `contracts/`, `infra/` and `.github/` only when they are nee
 
 ## Open decisions (do not assume answers)
 
-Auth provider, organization model, fee rounding/currency, completion evidence,
+Organization model, fee rounding/currency, completion evidence,
 search/location granularity, Azure topology, seed data context (`dev` only or also `local`).
 If a task depends on one of these, ask me.

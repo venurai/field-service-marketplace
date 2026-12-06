@@ -13,6 +13,12 @@ Only the current milestone gets built. Everything else waits.
 
 ## Current milestone
 
+- Refresh tokens and logout/revocation (after M5)
+- Switch JWT signing to RS256 + Azure Key Vault before dev/prod
+- Create the first ADMIN user (manual, no default password in changesets)
+- Rate limiting on login and registration
+- M6: job status transitions + job_status_history
+
 **M4a: `api-services/` Spring Boot skeleton**
 
 Done when all of these are true:
