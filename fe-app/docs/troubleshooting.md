@@ -16,6 +16,8 @@ Run all `mvn` commands from the project root (the folder that contains `database
 | `Communications link failure` | MySQL not running, or not on port 3306 | Start the MySQL service and check the port |
 | `Unknown database 'fsm_local'` | Database not created | `CREATE DATABASE fsm_local CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;` in your own MySQL client |
 | `Public Key Retrieval is not allowed` | MySQL 8 authentication | Keep `allowPublicKeyRetrieval=true` in the JDBC URL |
+| `You do not have the SUPER privilege and binary logging is enabled` (error 1419) when `update` creates a trigger | Binary logging is on and the DB user lacks SUPER, so MySQL refuses to create triggers | As root, in your own MySQL client (local only): `SET PERSIST log_bin_trust_function_creators = 1;` then re-run `mvn -f database/pom.xml liquibase:update`. Changesets already applied are skipped. On Azure, check the server parameter before relying on triggers |
+| `update` stopped partway through a set of changesets | MySQL DDL commits immediately, so earlier changesets stay applied. Liquibase records only the ones that succeeded | Check `SELECT id, filename FROM DATABASECHANGELOG ORDER BY orderexecuted;`, fix the cause, and re-run `update`. Do not edit a changeset that already ran |
 
 ## Claude Code
 

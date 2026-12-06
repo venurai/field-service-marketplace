@@ -13,31 +13,19 @@ Only the current milestone gets built. Everything else waits.
 
 ## Current milestone
 
-**M5: JWT authentication (app-issued tokens)**
+**M6: job status transitions + `job_status_history`**
 
-Decisions (record them in `docs/architecture/adr/0001-jwt-authentication.md`):
-- App-issued JWT with Spring Security + Nimbus (resource server). No custom crypto, no hand-written JWT filter
-- HS256 for now, secret from env var `FSM_JWT_SECRET`. Access token 30 minutes. No refresh tokens yet
-- One role per user, stored as a `role` column on `users` (BUSINESS / ENGINEER / ADMIN, CHECK constraint). No `user_roles` table for now
-- Registration accepts only BUSINESS or ENGINEER. ADMIN is created manually later
-- Public: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, health. Everything else needs a token
-- Errors: `code`, `message`, `correlationId`, `fieldErrors`. 401 also sends `WWW-Authenticate: Bearer`
-- Login failure is one generic 401. Duplicate email is 409
-- Known limitation: a disabled account keeps access until its token expires (30 minutes)
-- Passwords: BCrypt, minimum length 10. Email unique and lowercase. Status ACTIVE / DISABLED
-- New dependencies approved: `spring-boot-starter-security`, `spring-boot-starter-oauth2-resource-server`, `spring-security-test` (test scope)
+Scope: transition rules and history only. No controller. Who may perform which transition is deferred to M7 (needs the owner column). Outbox events come later with notifications.
 
 Work, in order:
-- [x] Architect guidance received (class placement, endpoints, 401/403 format)
-- [ ] Send the decisions to the orchestrator: update `CLAUDE.md` (milestone M5, `common/` in layer list, `FSM_JWT_SECRET` rule), write ADR 0001, update `docs/architecture.md` section 13 and section 7
-- [ ] Review the diff, then commit the docs on their own
-- [ ] db-agent: ONE changeset for `users`. Review it myself (unique email, CHECKs, `DATETIME(6)`, rollback, no default admin)
-- [ ] `/db-apply` to `local`, I run the update myself, check `DESCRIBE users;`
-- [ ] `FSM_JWT_SECRET` set as an environment variable (local only), new terminal, Claude restarted
-- [ ] java-agent: `UserAccount`, `UserRole`, `UserRepository`, `AuthService` + `DefaultAuthService`, `JwtService`, `SecurityConfig`, `AuthController`, `UserController`, DTOs, problem response type in `common/`
-- [ ] Tests: Mockito for services; security tests (no token 401, wrong role 403, valid token 200, ADMIN registration rejected)
-- [ ] `/verify-backend` passes, then I start the app and try register, login and `GET /api/v1/users/me` by hand
-- [ ] `users.password_hash` holds a hash, never plain text
+- [ ] M5 done-check: `/verify-backend` passes, `users.password_hash` is a BCrypt hash, no token gives 401, ADMIN registration is rejected, no secrets in git, committed
+- [ ] Orchestrator: update `CLAUDE.md` and `BACKLOG.md` (M5 done, M6 current)
+- [x] Architect: allowed transitions from spec section 2.3 (must match the 10-value CHECK on `jobs.status`), whether `jobs` has a `version` column for optimistic locking (spec 7.1), history table design (append-only, actor from the authenticated user)
+- [x] db-agent: `job_status_history` changeset (job id FK, from_status nullable, to_status, actor_user_id FK to users, reason, `created_at` `DATETIME(6)`, rollback), plus a separate changeset adding `version` to `jobs` if missing. I review both myself
+- [x] `/db-apply` each one to `local`, I run the updates myself, check with `DESCRIBE`
+- [ ] java-agent: `JobStatusHistory` entity + repository; `transition` method in `JobService` that rejects invalid moves; status change and history row saved in the same transaction
+- [ ] Mockito tests: every allowed transition, every rejected transition, history row written, terminal states have no exits
+- [ ] `/verify-backend` passes, app starts with `ddl-auto: validate`
 - [ ] Committed
 
 ---
@@ -52,18 +40,18 @@ Work, in order:
 | M3b | `database/` skeleton + first changeset applied to local | Done |
 | M4a | `api-services/` Spring Boot skeleton (no Liquibase dependency) | Done |
 | M4b | java-agent writes the first feature (Job entity, repository, service) | Done |
-| M5 | JWT authentication | In progress |
-| M6 | Job status transitions + `job_status_history` | Not started |
+| M5 | JWT authentication | Done |
+| M6 | Job status transitions + `job_status_history` | In progress |
 | M7 | Jobs controller + owner column on jobs (needs M5) | Not started |
 
 ---
 
 ## Next up (in order)
 
-- [ ] **M5** (above)
-- [ ] **M6:** architect lists the allowed transitions from the spec, db-agent writes `job_status_history`, I apply it, java-agent adds the transition method (same transaction as the history row) with tests
-- [ ] **M7:** add the owner column to `jobs` (db-agent), then the jobs controller with ownership checks from the authenticated principal
-- [ ] After M5: skills (`liquibase-changeset`, `spring-module`, `api-error-format`) for instructions that now repeat across agents
+- [ ] **M6** (above)
+- [ ] **M7:** add the owner column to `jobs` (db-agent), then the jobs controller with ownership and role checks from the authenticated principal. Decide anonymous browsing first (see Decisions needed)
+- [ ] Skills (`liquibase-changeset`, `spring-module`, `api-error-format`) for instructions that now repeat across agents
+- [ ] Debug agent, once a few real errors are collected in `docs/troubleshooting.md`
 
 ---
 
@@ -94,18 +82,19 @@ From the project spec. Ask before any agent builds on them.
 - [ ] Seed data context: `context:dev` only, or also local (e.g. `local or dev`)?
 - [ ] "One active assignee per job" in MySQL (no partial indexes): generated column plus unique index, or another approach?
 - [ ] How do I apply changesets to `dev`? Separate config file that Claude cannot read, run only from my terminal
+- [ ] Append-only guard on `job_status_history` for dev/prod: keep the triggers (006/007; needs `log_bin_trust_function_creators` on the Azure server, which was also needed locally) or rely on code plus an INSERT/SELECT-only DB user. Local currently uses the triggers
 - [ ] Integration test database. Architect recommends Testcontainers MySQL that applies `database/` changesets (needs Docker, new dependency, ideally CI). Rejected: a hand-copied DDL (drifts from `database/`). Needed when repository integration tests start
 
 ---
 
 ## Ideas (parked, not scheduled)
 
-- Refresh tokens and logout/revocation (after M5)
+- Refresh tokens and logout/revocation
 - Switch JWT signing to RS256 + Azure Key Vault before dev/prod
 - Create the first ADMIN user (manual, no default password in changesets)
 - Rate limiting on login and registration
 - Separate data-only DB user for the app in dev (SELECT, INSERT, UPDATE, DELETE); keep the schema-changing user for Liquibase only
-- Debug agent (`debugger`), after M6: read-only, reads error output and `docs/troubleshooting.md`, proposes a fix as a diff, waits for my approval. Never touches credentials or applied changesets
+- Debug agent (`debugger`): read-only, reads error output and `docs/troubleshooting.md`, proposes a fix as a diff, waits for my approval. Never touches credentials or applied changesets
 - Wrapper script (e.g. `database/apply.ps1 <env>`) so Claude can run an approved changeset, with the approval check built into the script
 - More agents, one at a time, as the spec calls for them (profiles, messaging, reviews, payments, admin, frontend)
 - Split `java-agent` into per-domain agents once one agent gets too broad
@@ -133,3 +122,4 @@ _Add new ideas above this line, with the date._
 - [x] `java-agent` and `/verify-backend` added
 - [x] `docs/architecture.md` updated: MySQL 8, Liquibase, layer packages (section 4.3)
 - [x] `docs/troubleshooting.md` started
+- [x] M5: JWT authentication (users table, register/login/me, Spring Security, 401/403 error body, ADR 0001)
