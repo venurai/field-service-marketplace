@@ -66,7 +66,7 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 ## Architecture guardrails (from the spec)
 
 - Controllers stay thin. Business rules live in application/domain services.
-- Modules talk through service interfaces or domain events, never another module's repositories.
+- Domains talk through service interfaces or domain events, never another domain's repositories.
 - No circular dependencies. Shared code is limited to IDs, money, clock, common error types.
 - Use DTOs at API boundaries. Never expose JPA entities.
 - External integrations sit behind interfaces with local/sandbox implementations.
@@ -86,7 +86,8 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 
 - Base API path: `/api/v1`. Errors use one consistent problem format (code, message, correlationId, field errors).
 - Timestamps: ISO-8601, stored as UTC.
-- Backend modules: `api-services/src/main/java/.../modules/<module>` (identity, profiles, jobs, applications, messaging, reviews, payments, notifications, admin).
+- Backend packages are by layer under `api-services/src/main/java/com/fsm/api/`: `controller`, `service`, `repository`, `entity`, `dto`, `config`. Do not create `modules/` packages.
+- Domain code lives in the layer packages (e.g. `service/DefaultJobService`, `entity/Job`). Services depend on other domains only through their service interfaces, never through their repositories.
 - Changesets: formatted SQL, next zero-padded number (`001-...`, `002-...`), never edit or rename one that exists.
 - Every behavior change comes with tests. Compiling is not "done".
 
@@ -108,7 +109,8 @@ database/          Liquibase only, no Spring
     changes/                  001-...sql, 002-...sql
 api-services/      Spring Boot app (starts at M4)
   pom.xml
-  src/main/java/...  src/main/resources/  src/test/java/...
+  src/main/java/com/fsm/api/  controller/ service/ repository/ entity/ dto/ config/
+  src/main/resources/  src/test/java/com/fsm/api/ (mirrors the layer packages)
 ```
 
 Create `frontend/`, `contracts/`, `infra/` and `.github/` only when they are needed.
