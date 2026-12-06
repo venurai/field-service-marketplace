@@ -42,9 +42,9 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 
 ## Focus rules (important)
 
-- Work on **one milestone at a time**. Current milestone: **M5: JWT authentication** (decisions in `docs/architecture/adr/0001-jwt-authentication.md`).
+- Work on **one milestone at a time**. Current milestone: **M6: Job status transitions + `job_status_history`** (scope: transition rules and history only; who may perform which transition is M7).
 - New ideas go into `BACKLOG.md`, not into the code. If I drift, remind me of the current milestone.
-- Milestones: M1 architect agent (done) → M2 orchestration → M3a db-agent + approval flow (done) → M3b run it against local MySQL → M4 java-agent → M5 JWT authentication.
+- Milestones: M1 architect agent (done) → M2 orchestration → M3a db-agent + approval flow (done) → M3b run it against local MySQL → M4 java-agent → M5 JWT authentication (done) → M6 job status transitions and history → M7 jobs controller and owner column.
 - Do not start `api-services/` work until M3b is committed.
 - Keep changes small. Commit after each working milestone.
 
