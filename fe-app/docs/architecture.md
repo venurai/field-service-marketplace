@@ -10,7 +10,7 @@ An original, multi-role marketplace connecting businesses with qualified field e
 | Version \| 1.0 |
 | Date \| December 2026 |
 | Status \| Proposed development baseline |
-| Technology \| Java 21 • Spring Boot 3 • React • TypeScript • PostgreSQL • Azure • GitHub |
+| Technology \| Java 21 • Spring Boot 3 • React • TypeScript • MySQL 8 • Azure • GitHub |
 | Delivery model \| 10 Claude Code subagents coordinated by a human technical lead |
 | Product reference \| FieldEngineer.com — high-level market/category reference only |
 
@@ -144,7 +144,7 @@ All state changes must be validated on the server. Store actor, timestamp, previ
 
 ### 3.1 Important business rules
 
-- Use decimal monetary types (for example, PostgreSQL NUMERIC) rather than floating-point types.
+- Use decimal monetary types (for example, MySQL 8 DECIMAL) rather than floating-point types.
 - Define currency and rounding rules before implementing payment calculations; store fee rate and calculated amounts on each transaction record.
 - Use optimistic locking or an equivalent database-safe mechanism for assignment and state changes.
 - Never trust a user ID, role, price, fee or ownership claim supplied by the browser; derive identity from the authenticated principal and validate server-side.
@@ -152,7 +152,7 @@ All state changes must be validated on the server. Store actor, timestamp, previ
 
 ## 4. Proposed solution architecture
 
-Recommended MVP architecture: a modular Spring Boot application (modular monolith) with clear domain boundaries, a React/TypeScript single-page application, PostgreSQL as the system of record, and asynchronous notification processing. This reduces operational complexity while keeping modules separable if scale later requires services.
+Recommended MVP architecture: a modular Spring Boot application (modular monolith) with clear domain boundaries, a React/TypeScript single-page application, MySQL 8 as the system of record, and asynchronous notification processing. This reduces operational complexity while keeping modules separable if scale later requires services.
 
 
 | Layer \| Technology / responsibility |
@@ -160,9 +160,9 @@ Recommended MVP architecture: a modular Spring Boot application (modular monolit
 | Web client \| React + TypeScript; role-aware routes, reusable components, API client, form validation and accessible UI. |
 | API and application \| Java 21 + Spring Boot 3; REST controllers, request validation, application services, authorization and exception mapping. |
 | Domain \| Business rules for identity, profiles, jobs, applications, assignment, messaging, reviews, payments and notifications. |
-| Persistence \| Spring Data JPA or JDBC; PostgreSQL; Flyway/Liquibase migrations; explicit transaction boundaries. |
+| Persistence \| Spring Data JPA or JDBC; MySQL 8; Liquibase migrations (kept in a separate database/ folder and never applied by the application; the app runs with ddl-auto=validate); explicit transaction boundaries. |
 | Async processing \| Transactional outbox or after-commit event publication for notifications; retry with bounded attempts and dead-letter/error visibility. |
-| Cloud platform \| Azure App Service or Container Apps, Azure Database for PostgreSQL, Azure Blob Storage if attachments are introduced, Key Vault and Application Insights. |
+| Cloud platform \| Azure App Service or Container Apps, Azure Database for MySQL 8, Azure Blob Storage if attachments are introduced, Key Vault and Application Insights. |
 | Engineering workflow \| GitHub repositories, branch protection, pull requests, GitHub Actions CI and environment-based deployment. |
 
 
@@ -185,11 +185,32 @@ Recommended MVP architecture: a modular Spring Boot application (modular monolit
 ### 4.2 Architectural guardrails
 
 - Controllers must remain thin; business rules belong in application/domain services.
-- Modules communicate through explicit service interfaces or domain events, not by reaching into another module's repositories.
+- Domains (modules) communicate through explicit service interfaces or domain events. One domain's service never uses another domain's repository.
 - Avoid circular dependencies. Shared code should be limited to stable primitives such as IDs, money, clock abstractions and common API error types.
 - Use DTOs at API boundaries; do not expose JPA entities directly.
 - Keep external integrations behind interfaces and provide sandbox/local implementations.
 - Do not introduce microservices, Kubernetes or event streaming unless a demonstrated MVP requirement justifies the operational cost.
+
+### 4.3 Backend package layout
+
+Backend code is organized by layer under api-services/src/main/java/com/fsm/api/:
+
+| Package \| Contents |
+| --- \| --- |
+| controller \| REST controllers (thin; request validation and mapping only). |
+| service \| Service interfaces and implementations holding the business rules. |
+| repository \| Spring Data repositories. |
+| entity \| JPA entities and the enums they use. |
+| dto \| Request/response objects and commands used at API and service boundaries. |
+| config \| Spring configuration (for example the Clock bean). |
+| common \| Stable shared primitives: IDs, money, common API error types. |
+
+Rules:
+- Name classes by domain (Job, JobRepository, JobService, DefaultJobService, JobView) so related code is easy to find across layers.
+- One domain's service never uses another domain's repository. It calls that domain's service interface or reacts to domain events.
+- Never expose entities at the API boundary; map to DTOs.
+- Database schema changes live only in the separate database/ folder as Liquibase changesets. The application never creates or alters tables: it runs with spring.jpa.hibernate.ddl-auto=validate and has no Liquibase dependency.
+
 
 ## 5. Ten-agent operating model
 
@@ -222,7 +243,7 @@ The following is a proposed division of work for ten Claude Code subagents. The 
 
 ### 5.2 Suggested repository ownership
 
-Use code ownership boundaries to reduce merge conflicts. For example: backend modules under backend/src/main/java/.../modules/<module>, frontend features under frontend/src/features/<feature>, shared API contracts under contracts/, and deployment assets under infra/. A1 maintains the ownership map and A10 coordinates frontend integration.
+Use code ownership boundaries to reduce merge conflicts. For example: backend code under api-services/src/main/java/com/fsm/api/ organized by layer (controller, service, repository, entity, dto, config) with classes named by domain (for example Job*, Application*), database changes under database/, frontend features under frontend/src/features/<feature>, shared API contracts under contracts/, and deployment assets under infra/. A1 maintains the ownership map and A10 coordinates frontend integration.
 
 
 ## 6. Agent execution sequence and handoffs
@@ -274,7 +295,7 @@ The following is a conceptual starting point. Exact columns, normalization and i
 | jobs \| Owning business, title, description, location, schedule, budget, status, version and timestamps. |
 | job_required_skills \| Required skills associated with a job. |
 | job_applications \| Job, engineer, proposal, status and timestamps; unique constraint on job + engineer. |
-| job_assignments \| Job, assigned engineer, assigning business, status and timestamps; enforce one active assignment per job. |
+| job_assignments \| Job, assigned engineer, assigning business, status and timestamps; enforce one active assignment per job. MySQL has no partial indexes: use a generated column plus a unique index, or a conditional update inside a transaction (design decision to confirm). |
 | job_status_history \| Append-only state transitions with actor, old/new state, reason and timestamp. |
 | message_threads / messages \| Job-scoped conversation and individual messages with sender and sent/read timestamps. |
 | reviews \| Job, reviewer, reviewee, rating, text, moderation status; enforce eligibility and uniqueness rules. |
@@ -287,6 +308,7 @@ The following is a conceptual starting point. Exact columns, normalization and i
 ### 7.1 Database integrity and concurrency
 
 - Add foreign keys, not-null constraints, check constraints and unique constraints for core invariants.
+- MySQL DDL statements commit immediately and cannot be rolled back as part of a transaction. Keep each Liquibase changeset to one logical change, include a rollback, and never edit a changeset that has already been applied.
 - Use a version column for optimistic locking on jobs or assignments where concurrent updates are possible.
 - Perform assignment in a database transaction; lock or conditionally update the job so two concurrent requests cannot both win.
 - Persist status history and outbox events in the same transaction as the state change they describe.
@@ -357,7 +379,7 @@ These paths are examples for contract design, not final approved APIs. Publish O
 | Test level \| Expected coverage |
 | --- \| --- |
 | Unit \| Domain rules, fee calculation, lifecycle transition matrix, validation and authorization policy. |
-| Repository/integration \| PostgreSQL constraints, transactions, optimistic locking, outbox persistence and query behavior. |
+| Repository/integration \| MySQL 8 constraints, transactions, optimistic locking, outbox persistence and query behavior. |
 | API \| Request validation, status codes, error contract, role/ownership enforcement and pagination. |
 | Frontend \| Component behavior, forms, loading/error/empty states, role-aware navigation and accessibility. |
 | End-to-end \| Business posts job → engineer applies → business assigns → parties message → job completes → review/payment/notifications. |
@@ -380,7 +402,7 @@ These paths are examples for contract design, not final approved APIs. Publish O
 
 | Environment \| Purpose \| Controls |
 | --- \| --- \| --- |
-| Local \| Developer workflow using local PostgreSQL and mock/sandbox adapters. \| Sample env file, seeded test users, no production secrets. |
+| Local \| Developer workflow using local MySQL 8 and mock/sandbox adapters. \| Sample env file, seeded test users, no production secrets. |
 | Development \| Shared integration environment for agent work and feature validation. \| Automated deployment from approved branch; synthetic data. |
 | Staging \| Release candidate validation with production-like configuration. \| Restricted access, migration rehearsal, smoke/E2E tests. |
 | Production \| Live marketplace after explicit business and technical approval. \| Managed identity, Key Vault, backups, monitoring, alerts and rollback plan. |
@@ -391,7 +413,7 @@ These paths are examples for contract design, not final approved APIs. Publish O
 - Expose liveness/readiness and application health endpoints without leaking sensitive details.
 - Centralize structured logs and metrics; include correlation IDs and avoid logging credentials or full sensitive message content.
 - Monitor API latency/error rate, database connections, failed background jobs, outbox backlog and notification delivery failures.
-- Automate PostgreSQL backups and periodically test restore procedures.
+- Automate MySQL 8 backups and periodically test restore procedures.
 - Use backward-compatible database migrations where possible; deploy schema changes in expand/migrate/contract steps.
 - Document rollback and incident triage procedures before production release.
 
@@ -461,23 +483,24 @@ field-service-marketplace/
 │   └── operations/
 │       ├── deployment-runbook.md
 │       └── incident-runbook.md
-├── backend/
+├── database/
+│   ├── pom.xml
+│   ├── liquibase.properties        (local only, gitignored, no password)
+│   └── changelog/
+│       ├── db.changelog-master.yaml
+│       └── changes/
+├── api-services/
 │   ├── pom.xml
 │   └── src/
-│       ├── main/java/.../
+│       ├── main/java/com/fsm/api/
 │       │   ├── config/
 │       │   ├── common/
-│       │   └── modules/
-│       │       ├── identity/
-│       │       ├── profiles/
-│       │       ├── jobs/
-│       │       ├── applications/
-│       │       ├── messaging/
-│       │       ├── reviews/
-│       │       ├── payments/
-│       │       ├── notifications/
-│       │       └── admin/
-│       └── test/java/.../
+│       │   ├── controller/
+│       │   ├── service/
+│       │   ├── repository/
+│       │   ├── entity/
+│       │   └── dto/
+│       └── test/java/com/fsm/api/
 ├── frontend/
 │   ├── package.json
 │   └── src/
