@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: api-services
+
+  datasource:
+    url: "jdbc:mysql://localhost:3306/fsm_local?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    username: fsm_local_user
+    password: ${FSM_DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false

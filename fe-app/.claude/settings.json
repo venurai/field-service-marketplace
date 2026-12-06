@@ -3,7 +3,9 @@
     "allow": [
       "Bash(mvn -f database/pom.xml liquibase:validate:*)",
       "Bash(mvn -f database/pom.xml liquibase:status:*)",
-      "Bash(mvn -f database/pom.xml liquibase:updateSQL:*)"
+      "Bash(mvn -f database/pom.xml liquibase:updateSQL:*)",
+      "Bash(mvn -f api-services/pom.xml verify:*)",
+      "Bash(mvn -f api-services/pom.xml test:*)"
     ],
     "ask": [
       "Bash(mvn -f database/pom.xml liquibase:update:*)",

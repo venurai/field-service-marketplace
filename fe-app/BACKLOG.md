@@ -105,6 +105,7 @@ From the project spec. Ask before any agent builds on them.
 - Hook that blocks edits to existing changesets
 - Staging and prod environments (not set up yet; only `local` and `dev` exist)
 - Create `frontend/`, `contracts/`, `infra/` and `.github/` only when needed
+- Skills (.claude/skills/<name>/SKILL.md), after M4b: liquibase-changeset, spring-module, api-error-format. Create one when the same instructions repeat across agents or CLAUDE.md gets too long.
 
 _Add new ideas above this line, with the date._
 

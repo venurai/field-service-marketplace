@@ -114,7 +114,7 @@ Create `frontend/`, `contracts/`, `infra/` and `.github/` only when they are nee
 
 ## Commands
 
-> Run from the project root. Claude may run only the read-only checks.
+> Run from the project root. Claude may run the read-only DB checks, build and tests. Applying changesets and starting the app are human only.
 
 - DB validate (Claude may run): `mvn -f database/pom.xml liquibase:validate`
 - DB SQL preview (Claude may run): `mvn -f database/pom.xml liquibase:updateSQL`
@@ -122,8 +122,9 @@ Create `frontend/`, `contracts/`, `infra/` and `.github/` only when they are nee
 - Apply changeset to local (human only): `mvn -f database/pom.xml liquibase:update`
 - Roll back last changeset on local (human only): `mvn -f database/pom.xml liquibase:rollback -Dliquibase.rollbackCount=1`
 - Apply changeset to dev (human only): `TODO` (needs a separate dev config that Claude cannot read)
-- Build backend: `TODO` (after `api-services/` exists)
-- Run tests: `TODO`
+- Build backend: `mvn -f api-services/pom.xml verify`
+- Run backend: `mvn -f api-services/pom.xml spring-boot:run`
+- Run tests: `mvn -f api-services/pom.xml test`
 - Run frontend: `TODO`
 
 ## Open decisions (do not assume answers)
