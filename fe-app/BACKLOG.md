@@ -13,15 +13,24 @@ Only the current milestone gets built. Everything else waits.
 
 ## Current milestone
 
+**M4a: `api-services/` Spring Boot skeleton**
+
+Done when all of these are true:
+- [ ] Generated from Spring Initializr (Java 21, Spring Boot 3, Maven, Web, Validation, Data JPA, MySQL driver)
+- [ ] **No Liquibase dependency**
+- [ ] Connects to local MySQL, password from an environment variable, not from a file
+- [ ] `spring.jpa.hibernate.ddl-auto` set to `validate` (or `none`), so the app never creates or changes tables
+- [ ] App starts and connects to `fsm_local`
+- [ ] Committed
 **M3b: `database/` skeleton, first changeset validated and applied to local MySQL**
 
 Done when all of these are true:
-- [ ] Local MySQL 8 is running with an empty database (e.g. `fsm_local`)
-- [ ] `database/` skeleton exists (one-time setup, see below) and has been checked by me
-- [ ] db-agent writes the first changeset (jobs table), and `validate` + `updateSQL` actually run
-- [ ] `/db-apply` flow completed for `local`: review, approve, I run the update myself
-- [ ] I can see the table in my own MySQL client (`SHOW TABLES;`)
-- [ ] Committed
+- [x] Local MySQL 8 is running with an empty database (e.g. `fsm_local`)
+- [x] `database/` skeleton exists (one-time setup, see below) and has been checked by me
+- [x] db-agent writes the first changeset (jobs table), and `validate` + `updateSQL` actually run
+- [x] `/db-apply` flow completed for `local`: review, approve, I run the update myself
+- [x] I can see the table in my own MySQL client (`SHOW TABLES;`)
+- [x] Committed
 
 ### One-time setup checklist (main session does this, not an agent)
 
@@ -43,8 +52,8 @@ Say "one-time setup" so the orchestrator is allowed to do it directly. No mvn or
 | M1 | Architect agent | Done |
 | M2 | Orchestrator delegates to architect without being told | Test routing once, then done |
 | M3a | db-agent writes changesets, approval flow and blocking work | Done |
-| M3b | Skeleton + first changeset validated and applied to local | In progress |
-| M4a | `api-services/` Spring Boot skeleton (no Liquibase dependency) | Not started |
+| M3b | Skeleton + first changeset validated and applied to local | Done |
+| M4a | `api-services/` Spring Boot skeleton (no Liquibase dependency) | In Progress |
 | M4b | java-agent writes the first feature following architect guidance | Not started |
 
 ---
