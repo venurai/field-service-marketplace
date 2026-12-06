@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Database migrations only (Liquibase + MySQL). No Spring Boot here.
+  Run from the project root, for example:
+    mvn -f database/pom.xml liquibase:status
+  Connection settings: database/liquibase.properties (local only, gitignored, no password).
+  Password: environment variable FSM_DB_PASSWORD.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.fsm</groupId>
+  <artifactId>fsm-database</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>Field Service Marketplace - Database</name>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <liquibase.version>4.33.0</liquibase.version>
+    <mysql.version>9.7.0</mysql.version>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.liquibase</groupId>
+        <artifactId>liquibase-maven-plugin</artifactId>
+        <version>${liquibase.version}</version>
+        <configuration>
+          <propertyFile>liquibase.properties</propertyFile>
+          <driver>com.mysql.cj.jdbc.Driver</driver>
+          <password>${env.FSM_DB_PASSWORD}</password>
+        </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.version}</version>
+          </dependency>
+        </dependencies>
+      </plugin>
+    </plugins>
+  </build>
+</project>

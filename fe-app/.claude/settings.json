@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn -f database/pom.xml liquibase:validate:*)",
+      "Bash(mvn -f database/pom.xml liquibase:status:*)",
+      "Bash(mvn -f database/pom.xml liquibase:updateSQL:*)"
+    ],
+    "ask": [
+      "Bash(mvn -f database/pom.xml liquibase:update:*)",
+      "Bash(mvn -f database/pom.xml liquibase:rollback:*)"
+    ],
+    "deny": [
+      "Bash(mvn -f database/pom.xml liquibase:dropAll:*)",
+      "Bash(mvn -f database/pom.xml liquibase:clearCheckSums:*)",
+      "Bash(mvn -f database/pom.xml liquibase:changelogSync:*)",
+      "Bash(mvn -f database/pom.xml liquibase:releaseLocks:*)",
+      "Bash(mvn liquibase:dropAll:*)",
+      "Bash(mvn liquibase:clearCheckSums:*)",
+      "Bash(mvn liquibase:changelogSync:*)",
+      "Bash(mvn liquibase:releaseLocks:*)",
+      "Bash(mvn liquibase:update:*)",
+      "Bash(mvn liquibase:rollback:*)",
+      "Bash(liquibase:*)",
+      "Bash(flyway:*)",
+      "Bash(mvn flyway:*)",
+      "Bash(./mvnw flyway:*)",
+      "Bash(mysql:*)",
+      "Bash(mysqldump:*)",
+      "Bash(mysqlsh:*)",
+      "Bash(mysqladmin:*)",
+      "Bash(mariadb:*)",
+      "Bash(psql:*)",
+      "Bash(sqlcmd:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./database/liquibase.properties)",
+      "Read(./database/liquibase.*.properties)"
+    ]
+  }
+}

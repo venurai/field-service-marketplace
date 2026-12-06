@@ -3,7 +3,7 @@
 An original multi-role marketplace connecting businesses with field engineers.
 Roles: Business, Engineer, Admin. Full spec: `docs/architecture.md` (source of truth).
 
-**Stack:** Java 21, Spring Boot 3, PostgreSQL, Flyway, React + TypeScript, Azure, GitHub.
+**Stack:** Java 21, Spring Boot 3, MySQL 8, Liquibase, React + TypeScript, Azure, GitHub.
 **Style:** Modular monolith. Not microservices.
 **Environments (current):** `local` and `dev` only. Staging and prod are not set up yet.
 
@@ -21,8 +21,8 @@ Do not do a specialist's job yourself when a matching agent exists.
 | Agent | Status | Use for |
 |---|---|---|
 | `architect` | ACTIVE | Architecture questions, module boundaries, conventions, "where should X live?" |
-| `db-agent` | PLANNED (M3) | Writing migration scripts into `db/migrations/pending/` |
-| `java-agent` | PLANNED (M4) | Java/Spring Boot services, following architect guidance |
+| `db-agent` | ACTIVE | Writing and validating Liquibase changesets in `database/` (MySQL). Never applies them |
+| `java-agent` | PLANNED (M4) | Java/Spring Boot code in `api-services/`, following architect guidance |
 
 Only delegate to agents marked ACTIVE. If a task needs a PLANNED agent, tell me
 that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the work yourself.
@@ -32,25 +32,31 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 1. Architecture, layering or "where does this go" questions go to `architect` first.
 2. Before any code or DB work, get architect guidance, then pass it to the next agent.
 3. After each delegation, report: which agent ran, what it returned, any open questions.
-4. If agents disagree or the spec is silent, stop and ask me. Do not guess.
-5. Agents don't edit files owned by another agent. Route cross-module changes through me.
+4. Database changes: get architect guidance, delegate to `db-agent`, then tell me to run `/db-apply`. Never apply a changeset yourself.
+5. If agents disagree or the spec is silent, stop and ask me. Do not guess.
+6. Agents don't edit files owned by another agent. Route cross-module changes through me.
+7. Exception: when I say "one-time setup", you may create project skeleton and config files yourself (for example `database/pom.xml` or the `api-services/` skeleton). This never includes running database commands or applying changes.
 
 ---
 
 ## Focus rules (important)
 
-- Work on **one milestone at a time**. Current milestone: **M2: orchestrator delegates to `architect`**.
+- Work on **one milestone at a time**. Current milestone: **M3b: `database/` skeleton, first changeset validated and applied to local**.
 - New ideas go into `BACKLOG.md`, not into the code. If I drift, remind me of the current milestone.
-- Milestones: M1 architect agent (done) → M2 orchestration → M3 db-agent with human approval → M4 java-agent.
+- Milestones: M1 architect agent (done) → M2 orchestration → M3a db-agent + approval flow (done) → M3b run it against local MySQL → M4 java-agent.
+- Do not start `api-services/` work until M3b is committed.
 - Keep changes small. Commit after each working milestone.
 
 ---
 
 ## Safety rules (non-negotiable)
 
-- **Never run SQL against any database directly.** No `psql`, `mysql`, `flyway migrate`, or equivalent.
-- DB changes are written as migration scripts to `db/migrations/pending/` and wait for my approval.
-- Approval flow: show me the script → I approve → I choose the environment (`local` or `dev`) → only then is it applied. `dev` requires a second confirmation.
+- **Never run SQL against any database directly.** No `mysql` client, `mvn liquibase:update`, `rollback`, `dropAll`, `changelogSync`, or equivalent.
+- The only database commands Claude may run are read-only checks, always with the `-f database/pom.xml` form: `mvn -f database/pom.xml liquibase:validate`, `updateSQL` and `status`.
+- DB changes are written as Liquibase changesets in `database/changelog/changes/` and wait for my approval. Nothing is applied until I run it myself.
+- Approval flow: show me the changeset → I approve → I choose the environment (`local` or `dev`) → only then do I run it myself. `dev` requires a second confirmation (`APPLY TO DEV`).
+- `database/liquibase.properties` points at **local only**, is gitignored, and never contains a password. Passwords come from environment variables.
+- Never read or print `.env`, `liquibase.properties` or any credentials.
 - Never commit secrets, credentials, real personal data or production data.
 - No destructive actions (delete files, drop tables, force push) without asking me first.
 
@@ -64,10 +70,11 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 - Use DTOs at API boundaries. Never expose JPA entities.
 - External integrations sit behind interfaces with local/sandbox implementations.
 - No microservices, Kubernetes or event streaming without a justified requirement.
+- **`api-services/` must never apply database changes.** Do not add the Liquibase dependency to it, or if it is ever added, keep `spring.liquibase.enabled: false`. Schema changes only come from `database/`.
 
 ## Business rules to always respect
 
-- Money: `NUMERIC` decimals, never floats. Store currency, fee rate and calculated amounts per transaction.
+- Money: `DECIMAL` columns, never floats. Store currency, fee rate and calculated amounts per transaction.
 - Sandbox fee: fee = gross × 0.10, engineer net = gross − fee. Rounding policy must be explicit.
 - Identity, role, price and ownership come from the authenticated principal, never from the client.
 - Job state changes are validated server-side and written to an append-only `job_status_history`.
@@ -78,7 +85,8 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 
 - Base API path: `/api/v1`. Errors use one consistent problem format (code, message, correlationId, field errors).
 - Timestamps: ISO-8601, stored as UTC.
-- Backend modules: `backend/src/main/java/.../modules/<module>` (identity, profiles, jobs, applications, messaging, reviews, payments, notifications, admin).
+- Backend modules: `api-services/src/main/java/.../modules/<module>` (identity, profiles, jobs, applications, messaging, reviews, payments, notifications, admin).
+- Changesets: formatted SQL, next zero-padded number (`001-...`, `002-...`), never edit or rename one that exists.
 - Every behavior change comes with tests. Compiling is not "done".
 
 ## Repository layout
@@ -87,22 +95,39 @@ that agent doesn't exist yet and offer to log it in `BACKLOG.md`. Do not do the 
 CLAUDE.md          this file
 BACKLOG.md         parked ideas
 docs/              architecture.md and other docs
-db/migrations/     pending/ and applied/
-.claude/agents/    subagent definitions
-.claude/commands/  slash commands (e.g. db-apply)
-backend/  frontend/  contracts/  infra/
+.claude/
+  settings.json    permissions
+  agents/          subagent definitions (architect, db-agent)
+  commands/        slash commands (ask-architect, db-apply)
+database/          Liquibase only, no Spring
+  pom.xml
+  liquibase.properties        local only, gitignored
+  changelog/
+    db.changelog-master.yaml
+    changes/                  001-...sql, 002-...sql
+api-services/      Spring Boot app (starts at M4)
+  pom.xml
+  src/main/java/...  src/main/resources/  src/test/java/...
 ```
+
+Create `frontend/`, `contracts/`, `infra/` and `.github/` only when they are needed.
 
 ## Commands
 
-> Fill these in once the project skeleton exists.
+> Run from the project root. Claude may run only the read-only checks.
 
-- Build backend: `TODO`
+- DB validate (Claude may run): `mvn -f database/pom.xml liquibase:validate`
+- DB SQL preview (Claude may run): `mvn -f database/pom.xml liquibase:updateSQL`
+- DB status (Claude may run): `mvn -f database/pom.xml liquibase:status`
+- Apply changeset to local (human only): `mvn -f database/pom.xml liquibase:update`
+- Roll back last changeset on local (human only): `mvn -f database/pom.xml liquibase:rollback -Dliquibase.rollbackCount=1`
+- Apply changeset to dev (human only): `TODO` (needs a separate dev config that Claude cannot read)
+- Build backend: `TODO` (after `api-services/` exists)
 - Run tests: `TODO`
 - Run frontend: `TODO`
 
 ## Open decisions (do not assume answers)
 
 Auth provider, organization model, fee rounding/currency, completion evidence,
-search/location granularity, Azure topology. If a task depends on one of these,
-ask me.
+search/location granularity, Azure topology, seed data context (`dev` only or also `local`).
+If a task depends on one of these, ask me.
