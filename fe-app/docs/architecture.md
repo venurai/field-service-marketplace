@@ -109,7 +109,7 @@ The reference marketplace publicly describes a model centered on sourcing engine
 ### 2.3 Job lifecycle
 
 
-| State \| Allowed next states (proposed) \| Notes |
+| State \| Allowed next states (approved for MVP, M6) \| Notes |
 | --- \| --- \| --- |
 | DRAFT \| OPEN, CANCELLED \| Visible only to the creating business and authorized admins. |
 | OPEN \| IN_REVIEW, ASSIGNED, CANCELLED, EXPIRED \| Accepts applications. |

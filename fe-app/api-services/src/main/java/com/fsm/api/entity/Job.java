@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.time.Instant;
 
@@ -38,6 +39,12 @@ public class Job {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    // Changeset 004 adds `version BIGINT NOT NULL DEFAULT 0`. Optimistic locking for status changes.
+    // No setter: only Hibernate changes it.
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     protected Job() {
         // required by JPA
     }
@@ -47,6 +54,17 @@ public class Job {
         this.description = description;
         this.status = status;
         this.createdAt = createdAt;
+    }
+
+    /**
+     * Moves the job to {@code next}. Throws IllegalStateException, and leaves the status unchanged,
+     * when the transition is not in the spec 2.3 matrix. Callers record the history row.
+     */
+    public void changeStatus(JobStatus next) {
+        if (status == null || !status.canTransitionTo(next)) {
+            throw new IllegalStateException("Job status cannot change from " + status + " to " + next);
+        }
+        this.status = next;
     }
 
     public Long getId() {
